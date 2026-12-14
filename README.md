@@ -4,8 +4,7 @@ A small Python utility for screening VRChat accounts and group memberships again
 
 Built for recruitment screening, group moderation, and keeping track of who might be associated with groups your organization wants to avoid.
 
-**Current Version:** 2.4
-
+**Current Version:** 1.0
 ---
 
 ## What Does It Do?
