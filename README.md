@@ -4,8 +4,7 @@ A small Python utility for screening VRChat accounts and group memberships again
 
 Built for recruitment screening, group moderation, and keeping track of who might be associated with groups your organization wants to avoid.
 
-**Current Version:** 1.0
-*If you find any bugs please tell me here.*
+**Current Version:** 2.4
 
 ---
 
@@ -41,12 +40,84 @@ Install the required Python package:
 py -m pip install requests
 ```
 
-On macOS or Linux, you may need:
+On macOS or Linux:
 
 ```bash
 python3 -m pip install requests
 ```
 
+## Installation
+
+1. Download or clone this repository.
+2. Extract the files if downloaded as a ZIP.
+3. Open the project folder.
+4. Open `vrchat_scanner.py` in your preferred editor.
+5. Configure your blacklist and account IDs.
+
+Clone the repository using:
+
+```bash
+git clone YOUR-REPOSITORY-URL
+```
+
+Or download the ZIP directly from GitHub.
+
+## Windows: OneDrive Desktop Fix
+
+**Having trouble finding your Desktop folder in PowerShell?**
+
+Windows sometimes redirects the Desktop folder into OneDrive. This means commands such as:
+
+```powershell
+cd Desktop
+```
+
+may fail with a directory-not-found error.
+
+Instead of manually guessing where Windows put your Desktop folder, use this command:
+
+```powershell
+[Environment]::GetFolderPath("Desktop")
+```
+
+This retrieves the actual Desktop location Windows is using.
+
+### Navigate to your Desktop automatically
+
+Run:
+
+```powershell
+$desktop = [Environment]::GetFolderPath("Desktop")
+Set-Location $desktop
+```
+
+PowerShell will now navigate to your actual Desktop folder, whether it is stored locally or inside OneDrive.
+
+### Navigate to the scanner folder
+
+If you extracted the project into a folder named `VRChatScanner` on your Desktop:
+
+```powershell
+$desktop = [Environment]::GetFolderPath("Desktop")
+Set-Location "$desktop\VRChatScanner"
+```
+
+If you placed `vrchat_scanner.py` directly on your Desktop, just use:
+
+```powershell
+$desktop = [Environment]::GetFolderPath("Desktop")
+Set-Location $desktop
+```
+
+### Run the scanner
+
+Once you're in the folder containing the Python file:
+
+```powershell
+py vrchat_scanner.py
+```
+
+**Tip:** You can also open the project folder in File Explorer, click the address bar, type `powershell`, and press Enter. This opens PowerShell directly in that folder.
 
 ## Configuration
 
