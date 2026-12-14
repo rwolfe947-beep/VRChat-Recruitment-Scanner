@@ -33,6 +33,7 @@ Before getting started, you'll need:
 - An internet connection.
 - A VRChat account.
 - A valid VRChat authentication cookie.
+- Visual Studio Code (Most Recent Version)
 
 Install the required Python package:
 
