@@ -24,7 +24,17 @@ import requests
 # ------------------------------------------------------------
 
 BLACKLISTED_GROUP_IDS = [
-    "GROUP_ID_HERE"
+    "grp_7bbae82f-8fbd-406b-b558-326f53232399"
+    "grp_2ecaafca-9248-4735-8727-3c8bc261b40b"
+    "grp_12c6dc34-dcc8-4dd0-ac97-fa0526b52495"
+    "grp_c0729471-c7a1-4c78-901c-e750bac47812"
+    "grp_aa219876-a440-48b2-b2ac-fa79f2a15e29"
+    "grp_4c960049-0084-421b-a88b-1ac5ae8714fa"
+    "grp_20d13ef0-1d27-49e8-ab9b-3c9f6e0e9771"
+    "grp_ff59f1ba-0296-4e3e-a393-7dc874ed56d6"
+    "grp_f87f69d6-de5a-48dc-a3ad-7fdfbd6e9eb7"
+    "grp_7b0edd61-77e9-4174-87ab-f5d1faf54f3b"
+    "grp_27c66a90-e254-4628-88d1-8eaeaaec18c0"
     # "grp_12345678-1234-1234-1234-123456789abc",
 ]
 
