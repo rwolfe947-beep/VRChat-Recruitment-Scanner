@@ -47,21 +47,6 @@ On macOS or Linux, you may need:
 python3 -m pip install requests
 ```
 
-## Installation
-
-1. Download or clone this repository.
-2. Extract the files if downloaded as a ZIP.
-3. Open the project folder.
-4. Open `vrchat_scanner.py` in your preferred editor.
-5. Configure your blacklist and account IDs.
-
-You can clone the repository using:
-
-```bash
-git clone YOUR-REPOSITORY-URL
-```
-
-Or download the ZIP directly from GitHub.
 
 ## Configuration
 
