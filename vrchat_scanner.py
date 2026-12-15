@@ -63,7 +63,7 @@ BLACKLISTED_DISPLAY_NAMES = [
 # ------------------------------------------------------------
 
 BLACKLISTED_USER_IDS = [
-    "ACCOUNT_ID_HERE",
+    "usr_1ff39da1-e95e-40fa-8fd3-43a30b99a58b",
     # "usr_example-user-id",
 ]
 
