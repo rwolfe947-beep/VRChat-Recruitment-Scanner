@@ -1,31 +1,40 @@
 # VRChat Recruitment Scanner
 
-**Version:** 1.1
+A small Python utility for screening VRChat accounts and group memberships against a locally maintained blacklist.
 
-## Overview
+Built for recruitment screening, group moderation, and keeping track of who might be associated with groups your organization wants to avoid.
 
-A Python-based VRChat recruitment screening tool designed to help review VRChat accounts and groups against configurable blacklists.
+**Current Version:** 1.1
 
-## Features
+---
 
-- Manually scan an individual VRChat account by pasting its User ID.
-- Batch scan multiple accounts configured in the script.
-- Scan VRChat group members.
-- Check accounts against blacklisted Group IDs.
-- Check accounts against blacklisted User IDs.
-- Check accounts against blacklisted display names.
-- Retrieve group names and account information.
-- Generate JSON, CSV, and JSONL reports.
+## What Does It Do?
+
+The VRChat Recruitment Scanner checks accounts against a list of blacklisted VRChat groups, user IDs, and display names.
+
+Features include:
+
+- Scan individual VRChat accounts by pasting a User ID into the terminal.
+- Scan multiple configured VRChat accounts.
+- Scan members of an entire VRChat group.
+- Check publicly visible group memberships.
+- Automatically retrieve VRChat group names from their IDs.
+- Display group IDs, names, and profile links.
+- Check display names against a blacklist.
+- Check User IDs against a blacklist.
+- Export scan results to JSON, CSV, and JSONL.
+- Maintain a historical scan log.
+- Review configured blacklist entries through the scanner menu.
 
 ## Requirements
 
-- Windows, Linux, or macOS.
-- Python 3.10 or newer.
-- A VRChat account.
-- VRChat authentication cookie.
-- Internet connection.
+Before getting started, you'll need:
 
-## Installation
+- Windows, macOS, or Linux.
+- Python 3.10 or newer.
+- An internet connection.
+- A VRChat account.
+- A valid VRChat authentication cookie.
 
 Install the required Python package:
 
@@ -33,148 +42,298 @@ Install the required Python package:
 py -m pip install requests
 ```
 
-## Windows and OneDrive Setup
+On macOS or Linux:
 
-If you're using Windows and have OneDrive backing up your Desktop, you can keep the scanner in a dedicated folder there.
-
-### 1. Create the project folder
-
-Create a folder named:
-
-```text
-VRChatScanner
+```bash
+python3 -m pip install requests
 ```
 
-A recommended folder layout is:
+## Installation
 
-```text
-OneDrive
-└── Desktop
-    └── VRChatScanner
-        ├── vrchat_scanner.py
-        └── reports
+1. Download or clone this repository.
+2. Extract the files if downloaded as a ZIP.
+3. Open the project folder.
+4. Open `vrchat_scanner.py` in your preferred editor.
+5. Configure your blacklist and account IDs.
+
+Clone the repository using:
+
+```bash
+git clone YOUR-REPOSITORY-URL
 ```
 
-The `reports` folder will be created automatically when the scanner runs if it doesn't already exist.
+Or download the ZIP directly from GitHub.
 
-### 2. Open PowerShell in the folder
+## Windows: OneDrive Desktop Fix
 
-Open PowerShell and enter:
+**Having trouble finding your Desktop folder in PowerShell?**
+
+Windows sometimes redirects the Desktop folder into OneDrive. This means commands such as:
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\VRChatScanner"
+cd Desktop
 ```
 
-This takes you directly to the scanner folder on your OneDrive Desktop.
+may fail with a directory-not-found error.
 
-If your OneDrive Desktop folder is located somewhere else, open the folder in File Explorer, click the address bar, type `powershell`, and press Enter.
+Instead of manually guessing where Windows put your Desktop folder, use this command:
 
-### 3. Run the scanner
+```powershell
+[Environment]::GetFolderPath("Desktop")
+```
 
-Once PowerShell is in the project folder, run:
+This retrieves the actual Desktop location Windows is using.
+
+### Navigate to your Desktop automatically
+
+Run:
+
+```powershell
+$desktop = [Environment]::GetFolderPath("Desktop")
+Set-Location $desktop
+```
+
+PowerShell will now navigate to your actual Desktop folder, whether it is stored locally or inside OneDrive.
+
+### Navigate to the scanner folder
+
+If you extracted the project into a folder named `VRChatScanner` on your Desktop:
+
+```powershell
+$desktop = [Environment]::GetFolderPath("Desktop")
+Set-Location "$desktop\VRChatScanner"
+```
+
+If you placed `vrchat_scanner.py` directly on your Desktop, just use:
+
+```powershell
+$desktop = [Environment]::GetFolderPath("Desktop")
+Set-Location $desktop
+```
+
+### Run the scanner
+
+Once you're in the folder containing the Python file:
 
 ```powershell
 py vrchat_scanner.py
 ```
 
-**Important:** Make sure the Python file is named `vrchat_scanner.py`, or change the command to match its actual filename.
+**Tip:** You can also open the project folder in File Explorer, click the address bar, type `powershell`, and press Enter. This opens PowerShell directly in that folder.
 
 ## Configuration
 
-Open `vrchat_scanner.py` in Visual Studio Code or another text editor.
+All screening information is configured directly inside `vrchat_scanner.py`.
 
-At the top of the script, you can configure the blacklists and accounts to scan.
+You can configure batch scans and blacklists in the script, or manually enter an account ID when using the single-account scanner.
 
-### Blacklisted Group IDs
+### 1. Blacklisted Group IDs
 
-Add the Group IDs you want the scanner to check for:
+Find this section near the top of the script:
 
 ```python
 BLACKLISTED_GROUP_IDS = [
-    "GROUP_ID_HERE",
-    "ANOTHER_GROUP_ID_HERE",
+    "grp_example-group-id",
 ]
 ```
 
-### Accounts to Batch Scan
+Add the VRChat group IDs you want the scanner to look for.
 
-Add account User IDs here:
+### 2. Accounts to Scan
+
+Find:
 
 ```python
 ACCOUNT_IDS_TO_SCAN = [
-    "USER_ID_HERE",
+    "usr_example-account-id",
 ]
 ```
 
-### Blacklisted Display Names
+Add the VRChat User IDs you want to screen.
+
+The scanner will process every account listed here when you select option 2.
+
+### 3. Blacklisted Display Names
+
+Find:
 
 ```python
 BLACKLISTED_DISPLAY_NAMES = [
-    "ExampleName",
+    "Example Display Name",
 ]
 ```
 
-### Blacklisted User IDs
+Add any display names you want the scanner to flag.
+
+**Note:** Display names can change and are not permanent identifiers. Treat matches as a reason to review an account, not proof of identity.
+
+### 4. Blacklisted User IDs
+
+Find:
 
 ```python
 BLACKLISTED_USER_IDS = [
-    "USER_ID_HERE",
+    "usr_example-account-id",
 ]
 ```
 
-Keep commas between entries. Each ID or name should be enclosed in quotation marks.
+Add specific VRChat User IDs you want the scanner to flag.
 
-## VRChat Authentication
+Unlike display names, User IDs are unique account identifiers and are more reliable for matching a specific account.
 
-The scanner requires VRChat authentication to access account and group information.
+## Authentication
 
-In PowerShell, set your authentication cookie:
+The scanner uses your VRChat authentication cookie to access the API.
+
+For security reasons, authentication details are not stored directly in the Python source code.
+
+### Windows PowerShell
+
+Set your authentication cookie:
 
 ```powershell
 $env:VRCHAT_AUTH_TOKEN="YOUR_AUTH_COOKIE"
 ```
 
-If your account uses two-factor authentication, you may also need:
+If your session requires a valid 2FA cookie, you can also configure:
 
 ```powershell
 $env:VRCHAT_2FA_COOKIE="YOUR_2FA_COOKIE"
 ```
 
-These environment variables apply to the current PowerShell window. If you close it, you may need to set them again.
+These variables apply to the current PowerShell session.
 
-**Never share your authentication cookies or upload them publicly.**
+**Important:**
 
-## Scanner Menu
+- Never upload your authentication cookie to GitHub.
+- Never share your authentication cookie with anyone.
+- Do not confuse a 2FA cookie with the six-digit code from an authenticator app.
+- If your session expires, you may need to authenticate again.
 
-The scanner provides the following options:
+## Running the Scanner
 
-1. **Group Scanner** — Scan members of a specified VRChat group.
-2. **Batch Account Scanner** — Scan the accounts listed in the script.
-3. **Blacklist Summary** — Display the configured blacklist entries.
-4. **Single Account Scanner** — Paste a VRChat User ID and scan that account.
-5. **Exit** — Close the scanner.
+Open PowerShell in the project directory and run:
+
+```powershell
+py vrchat_scanner.py
+```
+
+After successful authentication, the scanner will display its main menu.
+
+## Main Menu
+
+```text
+=============================================================
+             VRCHAT RECRUITMENT SCANNER
+                       VERSION 1.1
+=============================================================
+
+[1] VRChat Group Scanner
+[2] Scan Configured Account IDs
+[3] Show Blacklist Summary
+[4] Single Account Scanner
+[5] Exit
+
+=============================================================
+```
+
+### Option 1 — VRChat Group Scanner
+
+Scans the members of a VRChat group.
+
+You'll be prompted to enter a group ID.
+
+The scanner retrieves the group's members and checks each account against your configured blacklist.
+
+### Option 2 — Scan Configured Account IDs
+
+Scans every account listed under `ACCOUNT_IDS_TO_SCAN`.
+
+This is useful when screening multiple people during recruitment.
+
+### Option 3 — Show Blacklist Summary
+
+Displays your configured blacklist, including group names when they can be retrieved from VRChat.
+
+### Option 4 — Single Account Scanner
+
+Allows you to paste a VRChat User ID directly into the terminal.
+
+You no longer need to open the Python file and edit `ACCOUNT_IDS_TO_SCAN` every time you want to screen an individual account.
+
+The scanner will retrieve the account's available information and check it against your configured blacklists.
+
+### Option 5 — Exit
+
+Closes the scanner.
+
+## Understanding Results
+
+The scanner checks each account for:
+
+- Blacklisted group memberships.
+- Blacklisted display names.
+- Blacklisted User IDs.
+- Other publicly visible group memberships.
+
+A flagged account will display the matching information.
+
+Example:
+
+```text
+BLACKLIST SCREENING
+---------------------------------------------
+
+[!] BLACKLISTED GROUP MATCH
+
+  Group Name: Example Group
+  Group ID:   grp_example-group-id
+  Group Link: https://vrchat.com/home/group/grp_example-group-id
+
+RESULT: FLAGGED FOR MANUAL REVIEW
+```
+
+A clean result means no configured blacklist matches were found among the information visible to the scanner.
+
+It does not guarantee that an account has no other group affiliations.
 
 ## Reports
 
-Scan results are saved in the `reports` folder.
+After a scan, the scanner automatically creates a `reports` folder.
 
-Supported formats:
+It contains:
 
-- `.json` — Structured scan results.
-- `.csv` — Spreadsheet-compatible results.
-- `.jsonl` — Line-by-line scan history.
+| File | Description |
+|---|---|
+| JSON | Full scan results, including group details |
+| CSV | Spreadsheet-friendly scan results |
+| JSONL | Historical scan records from previous scans |
 
-You can open CSV reports with Excel.
+Reports are timestamped so multiple scans can be kept without overwriting previous reports.
 
-## Important Notes
+## Limitations
 
-- The scanner can only check information made available through the VRChat API.
-- Hidden or inaccessible group memberships may not appear in scan results.
-- A blacklist match should be reviewed manually before making recruitment decisions.
-- API errors, authentication problems, permissions, and rate limits can affect scan results.
-- Keep authentication cookies private.
-- Do not upload authentication credentials to GitHub or other public repositories.
+This project relies on information available through the VRChat API.
+
+A few things to keep in mind:
+
+- Private or hidden memberships may not be visible.
+- API access can be restricted.
+- Authentication cookies can expire.
+- Display names can change.
+- A blacklist match should be manually reviewed before making recruitment decisions.
+- API availability and response formats can change over time.
+
+The scanner is a screening aid, not a guarantee of someone's identity or affiliations.
 
 ## Disclaimer
 
-This is an independent community-made tool and is not affiliated with, endorsed by, or supported by VRChat Inc.
+This project is an independently developed community utility.
+
+It is not affiliated with, endorsed by, or officially supported by VRChat Inc.
+
+Use responsibly and respect VRChat's API policies and applicable privacy rules.
+
+---
+
+*Built for recruitment screening. Because checking the guest list beforehand never hurts.*
