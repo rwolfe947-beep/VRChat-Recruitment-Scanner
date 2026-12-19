@@ -1,9 +1,6 @@
-
 import csv
 import json
 import os
-import re
-import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,8 +10,9 @@ import requests
 
 # ============================================================
 # VRCHAT RECRUITMENT SCREENING SCANNER
+# VERSION 2.5
 # ============================================================
-# Add your IDs and names in the sections below.
+# Add blacklist entries and batch-scan IDs in the sections below.
 # Do NOT put your VRChat authentication cookie in this file.
 # ============================================================
 
@@ -40,11 +38,10 @@ BLACKLISTED_GROUP_IDS = [
 
 
 # ------------------------------------------------------------
-# VRCHAT ACCOUNT IDS TO SCAN
+# VRCHAT ACCOUNT IDS TO SCAN IN BATCH MODE
 # ------------------------------------------------------------
 
 ACCOUNT_IDS_TO_SCAN = [
-    "ACCOUNT_ID_HERE"
     # "usr_12345678-1234-1234-1234-123456789abc",
 ]
 
@@ -67,6 +64,7 @@ BLACKLISTED_USER_IDS = [
     # "usr_example-user-id",
 ]
 
+
 # ------------------------------------------------------------
 # SETTINGS
 # ------------------------------------------------------------
@@ -76,7 +74,8 @@ REQUEST_DELAY = 0.35
 PAGE_SIZE = 100
 REPORT_DIR = Path("reports")
 
-USER_AGENT = "VRChatRecruitmentScanner/2.4"
+# Replace YOUR_EMAIL with a contact email address.
+USER_AGENT = "VRChatRecruitmentScanner/2.5 (contact: YOUR_EMAIL)"
 
 
 # ============================================================
@@ -90,7 +89,6 @@ session.headers.update({
 })
 
 GROUP_INFO_CACHE = {}
-REPORT_RESULTS = []
 
 
 # ============================================================
@@ -107,6 +105,7 @@ def configure_authentication():
         print('$env:VRCHAT_AUTH_TOKEN="YOUR_AUTH_COOKIE"')
         return False
 
+    # Use the same session for authentication and every API request.
     session.cookies.set("auth", auth_token)
 
     if two_factor_cookie:
@@ -123,46 +122,52 @@ def api_get(endpoint, params=None):
     url = f"{API_BASE}{endpoint}"
 
     try:
-        response = session.get(
-            url,
-            params=params,
-            timeout=30
-        )
-
+        response = session.get(url, params=params, timeout=30)
         time.sleep(REQUEST_DELAY)
 
         if response.status_code == 401:
             raise RuntimeError(
-                "VRChat rejected authentication. "
-                "Check your auth cookie and 2FA status."
+                "VRChat returned 401 Missing Credentials. "
+                "The auth cookie may be expired, invalid, or not being accepted."
             )
 
         if response.status_code == 403:
+            try:
+                details = response.json().get("error", {}).get("message", "")
+            except ValueError:
+                details = response.text[:300]
+
             raise RuntimeError(
-                "Access denied. This information may not be visible "
-                "to your account."
+                f"VRChat returned 403 Forbidden. {details}".strip()
             )
 
         response.raise_for_status()
-
         return response.json()
 
     except requests.RequestException as error:
-        raise RuntimeError(f"API request failed: {error}") from error
+        body = ""
+        if getattr(error, "response", None) is not None:
+            body = error.response.text[:300]
+        message = f"API request failed: {error}"
+        if body:
+            message += f" | Response: {body}"
+        raise RuntimeError(message) from error
 
 
 def normalize_group_id(group_id):
     if not group_id:
         return None
-
     return str(group_id).strip()
 
 
 def normalize_user_id(user_id):
     if not user_id:
         return None
-
     return str(user_id).strip()
+
+
+def is_valid_user_id(user_id):
+    return bool(user_id and user_id.startswith("usr_"))
 
 
 def profile_url(user_id):
@@ -181,16 +186,15 @@ def get_group_info(group_id):
     group_id = normalize_group_id(group_id)
 
     if not group_id:
-        return {
-            "id": "",
-            "name": "Unknown Group",
-        }
+        return {"id": "", "name": "Unknown Group", "short_code": ""}
 
     if group_id in GROUP_INFO_CACHE:
         return GROUP_INFO_CACHE[group_id]
 
     try:
         data = api_get(f"/groups/{group_id}")
+        if not isinstance(data, dict):
+            raise RuntimeError("Unexpected group information response.")
 
         info = {
             "id": group_id,
@@ -200,7 +204,6 @@ def get_group_info(group_id):
 
     except Exception as error:
         print(f"\n[WARNING] Could not retrieve group {group_id}: {error}")
-
         info = {
             "id": group_id,
             "name": "Name unavailable",
@@ -216,20 +219,18 @@ def get_group_name(group_id):
 
 
 def get_group_details_for_membership(membership):
+    group_data = membership.get("group") or {}
+
     group_id = normalize_group_id(
         membership.get("groupId")
-        or membership.get("group", {}).get("id")
+        or group_data.get("id")
         or membership.get("id")
     )
 
     if not group_id:
         return None
 
-    # The user-groups endpoint often already includes the group name.
-    name = (
-        membership.get("name")
-        or membership.get("group", {}).get("name")
-    )
+    name = membership.get("name") or group_data.get("name")
 
     if name:
         GROUP_INFO_CACHE[group_id] = {
@@ -268,7 +269,6 @@ def get_user_groups(user_id):
             continue
 
         details = get_group_details_for_membership(membership)
-
         if details:
             groups.append(details)
 
@@ -286,7 +286,7 @@ def find_display_name_matches(display_name):
     blacklist = {
         name.strip().casefold()
         for name in BLACKLISTED_DISPLAY_NAMES
-        if name.strip()
+        if name and name.strip()
     }
 
     if display_name.strip().casefold() in blacklist:
@@ -302,13 +302,22 @@ def find_group_matches(visible_groups):
         if normalize_group_id(group_id)
     }
 
-    matches = []
+    return [
+        group for group in visible_groups
+        if group["group_id"] in blacklist
+    ]
 
-    for group in visible_groups:
-        if group["group_id"] in blacklist:
-            matches.append(group)
 
-    return matches
+def is_blacklisted_user_id(user_id):
+    normalized_id = (user_id or "").strip().casefold()
+
+    blacklist = {
+        uid.strip().casefold()
+        for uid in BLACKLISTED_USER_IDS
+        if uid and uid.strip()
+    }
+
+    return normalized_id in blacklist
 
 
 # ============================================================
@@ -318,6 +327,25 @@ def find_group_matches(visible_groups):
 def screen_account(user_id):
     user_id = normalize_user_id(user_id)
 
+    if not is_valid_user_id(user_id):
+        print(f"\n[ERROR] Invalid VRChat User ID: {user_id or '(empty)'}")
+        print("A User ID should begin with 'usr_'.")
+        return {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "user_id": user_id or "",
+            "display_name": "Invalid ID",
+            "profile_url": "",
+            "status": "ERROR",
+            "error": "Invalid VRChat User ID.",
+            "blacklisted_user_id": False,
+            "blacklisted_display_name": False,
+            "matching_display_names": [],
+            "visible_groups_checked": 0,
+            "visible_groups": [],
+            "matching_group_ids": [],
+            "matching_groups": [],
+        }
+
     print("\n" + "=" * 65)
     print(f"Scanning account: {user_id}")
     print("=" * 65)
@@ -325,24 +353,21 @@ def screen_account(user_id):
     try:
         user = get_user(user_id)
 
+        if not isinstance(user, dict):
+            raise RuntimeError("VRChat returned no usable account information.")
+
         display_name = user.get("displayName", "Unknown")
         visible_groups = get_user_groups(user_id)
+
         matching_groups = find_group_matches(visible_groups)
         matching_names = find_display_name_matches(display_name)
-
-        matching_user_id = (
-            user_id.casefold() in {
-                uid.strip().casefold()
-                for uid in BLACKLISTED_USER_IDS
-                if uid.strip()
-            }
-        )
+        matching_user_id = is_blacklisted_user_id(user_id)
 
         flagged = bool(
             matching_groups
             or matching_names
             or matching_user_id
-)
+        )
 
         result = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -350,6 +375,7 @@ def screen_account(user_id):
             "display_name": display_name,
             "profile_url": profile_url(user_id),
             "status": "FLAGGED" if flagged else "CLEAR",
+            "blacklisted_user_id": matching_user_id,
             "blacklisted_display_name": bool(matching_names),
             "matching_display_names": matching_names,
             "visible_groups_checked": len(visible_groups),
@@ -358,7 +384,6 @@ def screen_account(user_id):
                 group["group_id"] for group in matching_groups
             ],
             "matching_groups": matching_groups,
-            "blacklisted_user_id": matching_user_id,
         }
 
         print_result(result)
@@ -374,6 +399,7 @@ def screen_account(user_id):
             "profile_url": profile_url(user_id),
             "status": "ERROR",
             "error": str(error),
+            "blacklisted_user_id": False,
             "blacklisted_display_name": False,
             "matching_display_names": [],
             "visible_groups_checked": 0,
@@ -400,7 +426,7 @@ def print_result(result):
     if result["visible_groups"]:
         for group in result["visible_groups"]:
             print(f"  {group['group_name']}")
-            print(f"    ID: {group['group_id']}")
+            print(f"    ID:   {group['group_id']}")
             print(f"    Link: {group['group_url']}")
     else:
         print("  No publicly visible groups returned.")
@@ -408,17 +434,19 @@ def print_result(result):
     print("\nBLACKLIST SCREENING")
     print("-" * 45)
 
-    if result["matching_groups"]:
-        print("[!] BLACKLISTED GROUP MATCH")
+    if result.get("blacklisted_user_id"):
+        print("[!] BLACKLISTED USER ID MATCH")
+        print(f"  User ID: {result['user_id']}")
 
+    if result.get("matching_groups"):
+        print("[!] BLACKLISTED GROUP MATCH")
         for group in result["matching_groups"]:
             print(f"  Group Name: {group['group_name']}")
             print(f"  Group ID:   {group['group_id']}")
             print(f"  Group Link: {group['group_url']}")
 
-    if result["matching_display_names"]:
+    if result.get("matching_display_names"):
         print("[!] BLACKLISTED DISPLAY NAME MATCH")
-
         for name in result["matching_display_names"]:
             print(f"  Display Name: {name}")
 
@@ -441,17 +469,13 @@ def get_group_members(group_id):
     while True:
         data = api_get(
             f"/groups/{group_id}/members",
-            params={
-                "n": PAGE_SIZE,
-                "offset": offset,
-            }
+            params={"n": PAGE_SIZE, "offset": offset},
         )
 
         if not isinstance(data, list) or not data:
             break
 
         members.extend(data)
-
         print(f"\rRetrieved {len(members)} group members...", end="")
 
         if len(data) < PAGE_SIZE:
@@ -465,6 +489,10 @@ def get_group_members(group_id):
 
 def scan_group(group_id):
     group_id = normalize_group_id(group_id)
+
+    if not group_id or not group_id.startswith("grp_"):
+        print("\n[ERROR] Invalid VRChat Group ID.")
+        return []
 
     print("\n" + "=" * 65)
     print(f"GROUP SCANNER: {group_id}")
@@ -485,22 +513,17 @@ def scan_group(group_id):
         results = []
 
         for index, member in enumerate(members, start=1):
-            user_id = (
-                member.get("userId")
-                or member.get("user", {}).get("id")
-            )
+            member_user = member.get("user") or {}
+            user_id = member.get("userId") or member_user.get("id")
 
             if not user_id:
                 continue
 
             print(f"\n[{index}/{len(members)}]")
-
             result = screen_account(user_id)
             results.append(result)
 
-        REPORT_RESULTS.extend(results)
         export_results(results, f"group_{group_id}")
-
         return results
 
     except Exception as error:
@@ -509,8 +532,24 @@ def scan_group(group_id):
 
 
 # ============================================================
-# INDIVIDUAL ACCOUNT SCANNER
+# INDIVIDUAL ACCOUNT SCANNERS
 # ============================================================
+
+def scan_single_account():
+    print("\n" + "=" * 65)
+    print("SINGLE ACCOUNT SCANNER")
+    print("=" * 65)
+
+    user_id = input("\nPaste VRChat User ID: ").strip()
+
+    if not is_valid_user_id(user_id):
+        print("\n[ERROR] Invalid VRChat User ID. It should begin with 'usr_'.")
+        return
+
+    result = screen_account(user_id)
+    if result:
+        export_results([result], "single_account_scan")
+
 
 def scan_configured_accounts():
     account_ids = [
@@ -519,22 +558,24 @@ def scan_configured_accounts():
         if normalize_user_id(user_id)
     ]
 
+    # Ignore commented examples or accidental placeholders.
+    account_ids = [
+        user_id for user_id in account_ids
+        if is_valid_user_id(user_id)
+    ]
+
     if not account_ids:
-        print("\nNo account IDs configured.")
-        print("Add account IDs under ACCOUNT_IDS_TO_SCAN at the top.")
+        print("\nNo valid account IDs configured.")
+        print("Add IDs under ACCOUNT_IDS_TO_SCAN at the top of the file.")
         return []
 
     results = []
 
     for index, user_id in enumerate(account_ids, start=1):
         print(f"\nAccount {index} of {len(account_ids)}")
+        results.append(screen_account(user_id))
 
-        result = screen_account(user_id)
-        results.append(result)
-
-    REPORT_RESULTS.extend(results)
     export_results(results, "account_scan")
-
     return results
 
 
@@ -554,9 +595,8 @@ def show_blacklist_summary():
         for group_id in BLACKLISTED_GROUP_IDS:
             group_id = normalize_group_id(group_id)
             info = get_group_info(group_id)
-
             print(f"  {info['name']}")
-            print(f"    ID: {group_id}")
+            print(f"    ID:   {group_id}")
             print(f"    Link: {group_url(group_id)}")
     else:
         print("  No group IDs configured.")
@@ -570,7 +610,16 @@ def show_blacklist_summary():
     else:
         print("  No display names configured.")
 
-    print("\nACCOUNTS CONFIGURED TO SCAN")
+    print("\nBLACKLISTED USER IDS")
+    print("-" * 45)
+
+    if BLACKLISTED_USER_IDS:
+        for user_id in BLACKLISTED_USER_IDS:
+            print(f"  - {user_id}")
+    else:
+        print("  No user IDs configured.")
+
+    print("\nACCOUNTS CONFIGURED FOR BATCH SCANNING")
     print("-" * 45)
 
     if ACCOUNT_IDS_TO_SCAN:
@@ -589,25 +638,23 @@ def export_results(results, filename_prefix):
         print("\nNo results to export.")
         return
 
-    REPORT_DIR.mkdir(exist_ok=True)
-
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
     json_path = REPORT_DIR / f"{filename_prefix}_{timestamp}.json"
     csv_path = REPORT_DIR / f"{filename_prefix}_{timestamp}.csv"
     history_path = REPORT_DIR / "scan_history.jsonl"
 
-    # JSON REPORT
     with json_path.open("w", encoding="utf-8") as file:
         json.dump(results, file, indent=4, ensure_ascii=False)
 
-    # CSV REPORT
     fields = [
         "timestamp",
         "display_name",
         "user_id",
         "profile_url",
         "status",
+        "blacklisted_user_id",
         "blacklisted_display_name",
         "matching_display_names",
         "visible_groups_checked",
@@ -617,11 +664,7 @@ def export_results(results, filename_prefix):
         "error",
     ]
 
-    with csv_path.open(
-        "w",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
         writer.writeheader()
 
@@ -631,16 +674,13 @@ def export_results(results, filename_prefix):
             row["matching_display_names"] = "; ".join(
                 row.get("matching_display_names", [])
             )
-
             row["matching_group_ids"] = "; ".join(
                 row.get("matching_group_ids", [])
             )
-
             row["matching_groups"] = "; ".join(
                 f"{group['group_name']} ({group['group_id']})"
                 for group in row.get("matching_groups", [])
             )
-
             row["visible_groups"] = "; ".join(
                 f"{group['group_name']} ({group['group_id']})"
                 for group in row.get("visible_groups", [])
@@ -651,7 +691,6 @@ def export_results(results, filename_prefix):
                 for field in fields
             })
 
-    # HISTORICAL JSONL LOG
     with history_path.open("a", encoding="utf-8") as file:
         for result in results:
             file.write(json.dumps(result, ensure_ascii=False) + "\n")
@@ -671,13 +710,14 @@ def show_menu():
     print("\n")
     print("=" * 65)
     print("             VRCHAT RECRUITMENT SCANNER")
-    print("                       VERSION 2.4")
+    print("                       VERSION 2.5")
     print("=" * 65)
 
     print("\n[1] VRChat Group Scanner")
-    print("[2] Scan Configured Account IDs")
+    print("[2] Scan Configured Account IDs (Batch)")
     print("[3] Show Blacklist Summary")
-    print("[4] Exit")
+    print("[4] Scan Single Account (Paste User ID)")
+    print("[5] Exit")
 
     print("\n" + "=" * 65)
 
@@ -685,6 +725,7 @@ def show_menu():
 def main():
     print("=" * 65)
     print("VRCHAT RECRUITMENT SCREENING SCANNER")
+    print("VERSION 2.5")
     print("=" * 65)
 
     if not configure_authentication():
@@ -692,9 +733,15 @@ def main():
         return
 
     try:
-        # Verify that the authentication cookie works.
-        api_get("/auth/user")
-        print("\n[OK] VRChat authentication successful.")
+        # Verify authentication before displaying the menu.
+        auth_user = api_get("/auth/user")
+        if not isinstance(auth_user, dict):
+            raise RuntimeError("VRChat returned an unexpected authentication response.")
+
+        print(
+            "\n[OK] VRChat authentication successful."
+            f" Logged in as: {auth_user.get('displayName', 'Unknown')}"
+        )
 
     except Exception as error:
         print(f"\n[ERROR] Authentication failed: {error}")
@@ -703,12 +750,10 @@ def main():
 
     while True:
         show_menu()
-
         choice = input("\nSelect an option: ").strip()
 
         if choice == "1":
             group_id = input("\nEnter the VRChat group ID: ").strip()
-
             if group_id:
                 scan_group(group_id)
             else:
@@ -721,6 +766,9 @@ def main():
             show_blacklist_summary()
 
         elif choice == "4":
+            scan_single_account()
+
+        elif choice == "5":
             print("\nExiting scanner. Goodbye.")
             break
 
