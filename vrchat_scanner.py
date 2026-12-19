@@ -710,7 +710,7 @@ def show_menu():
     print("\n")
     print("=" * 65)
     print("             VRCHAT RECRUITMENT SCANNER")
-    print("                       VERSION 2.5")
+    print("                       VERSION 1.1")
     print("=" * 65)
 
     print("\n[1] VRChat Group Scanner")
