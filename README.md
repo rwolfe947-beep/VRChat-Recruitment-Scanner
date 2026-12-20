@@ -1,16 +1,16 @@
 # VRChat Recruitment Scanner
 
-A small Python utility for screening VRChat accounts and group memberships against a locally maintained blacklist.
+A Python utility for screening VRChat accounts and publicly visible group memberships against a locally maintained blacklist.
 
-Built for recruitment screening, group moderation, and keeping track of who might be associated with groups your organization wants to avoid.
+Built for recruitment screening, group moderation, and keeping track of accounts that may be associated with groups your organization wants to avoid.
 
-**Current Version:** 1.1
+**Current Version:** 1.2
 
 ---
 
 ## What Does It Do?
 
-The VRChat Recruitment Scanner checks accounts against a list of blacklisted VRChat groups, user IDs, and display names.
+The VRChat Recruitment Scanner checks accounts against configurable blacklists of VRChat groups, User IDs, and display names.
 
 Features include:
 
@@ -22,9 +22,18 @@ Features include:
 - Display group IDs, names, and profile links.
 - Check display names against a blacklist.
 - Check User IDs against a blacklist.
-- Export scan results to JSON, CSV, and JSONL.
-- Maintain a historical scan log.
-- Review configured blacklist entries through the scanner menu.
+- Add and remove blacklist entries directly through the terminal.
+- Attach internal notes to blacklist entries.
+- View historical account scan records.
+- Re-scan previously checked accounts.
+- Compare previous and current account scans.
+- Compare two accounts for shared publicly visible group memberships.
+- Generate JSON, CSV, and HTML reports.
+- Generate individual account reports.
+- Display scan summaries and progress indicators.
+- Automatically retry certain failed API requests.
+- Configure request delays, retry limits, and timeouts.
+- Maintain rotating application logs.
 
 ## Requirements
 
@@ -38,12 +47,12 @@ Before getting started, you'll need:
 
 Install the required Python package:
 
+**Windows:**
 ```powershell
 py -m pip install requests
 ```
 
-On macOS or Linux:
-
+**macOS or Linux:**
 ```bash
 python3 -m pip install requests
 ```
@@ -54,10 +63,9 @@ python3 -m pip install requests
 2. Extract the files if downloaded as a ZIP.
 3. Open the project folder.
 4. Open `vrchat_scanner.py` in your preferred editor.
-5. Configure your blacklist and account IDs.
+5. Configure your blacklist and account IDs if desired.
 
 Clone the repository using:
-
 ```bash
 git clone YOUR-REPOSITORY-URL
 ```
@@ -69,15 +77,13 @@ Or download the ZIP directly from GitHub.
 **Having trouble finding your Desktop folder in PowerShell?**
 
 Windows sometimes redirects the Desktop folder into OneDrive. This means commands such as:
-
 ```powershell
 cd Desktop
 ```
 
 may fail with a directory-not-found error.
 
-Instead of manually guessing where Windows put your Desktop folder, use this command:
-
+Instead of manually guessing where Windows put your Desktop folder, use:
 ```powershell
 [Environment]::GetFolderPath("Desktop")
 ```
@@ -86,14 +92,10 @@ This retrieves the actual Desktop location Windows is using.
 
 ### Navigate to your Desktop automatically
 
-Run:
-
 ```powershell
 $desktop = [Environment]::GetFolderPath("Desktop")
 Set-Location $desktop
 ```
-
-PowerShell will now navigate to your actual Desktop folder, whether it is stored locally or inside OneDrive.
 
 ### Navigate to the scanner folder
 
@@ -102,13 +104,6 @@ If you extracted the project into a folder named `VRChatScanner` on your Desktop
 ```powershell
 $desktop = [Environment]::GetFolderPath("Desktop")
 Set-Location "$desktop\VRChatScanner"
-```
-
-If you placed `vrchat_scanner.py` directly on your Desktop, just use:
-
-```powershell
-$desktop = [Environment]::GetFolderPath("Desktop")
-Set-Location $desktop
 ```
 
 ### Run the scanner
@@ -123,9 +118,7 @@ py vrchat_scanner.py
 
 ## Configuration
 
-All screening information is configured directly inside `vrchat_scanner.py`.
-
-You can configure batch scans and blacklists in the script, or manually enter an account ID when using the single-account scanner.
+The scanner uses a combination of built-in defaults and a generated `settings.json` file.
 
 ### 1. Blacklisted Group IDs
 
@@ -151,11 +144,9 @@ ACCOUNT_IDS_TO_SCAN = [
 
 Add the VRChat User IDs you want to screen.
 
-The scanner will process every account listed here when you select option 2.
+The scanner processes every account listed here when you select option 2.
 
 ### 3. Blacklisted Display Names
-
-Find:
 
 ```python
 BLACKLISTED_DISPLAY_NAMES = [
@@ -163,13 +154,11 @@ BLACKLISTED_DISPLAY_NAMES = [
 ]
 ```
 
-Add any display names you want the scanner to flag.
+Add display names you want the scanner to flag.
 
 **Note:** Display names can change and are not permanent identifiers. Treat matches as a reason to review an account, not proof of identity.
 
 ### 4. Blacklisted User IDs
-
-Find:
 
 ```python
 BLACKLISTED_USER_IDS = [
@@ -179,7 +168,25 @@ BLACKLISTED_USER_IDS = [
 
 Add specific VRChat User IDs you want the scanner to flag.
 
-Unlike display names, User IDs are unique account identifiers and are more reliable for matching a specific account.
+User IDs are more reliable than display names for identifying a specific account.
+
+### 5. Managing the Blacklist
+
+Version 1.2 introduces terminal-based blacklist management.
+
+You can now:
+
+- Add a Group ID.
+- Add a User ID.
+- Add a display name.
+- Attach an optional internal note.
+- Remove an existing entry.
+
+Blacklist entries are saved in `settings.json`, so you no longer need to edit the Python file every time you want to update your managed blacklist.
+
+Existing blacklist entries from the previous script are imported into the settings file on its first run.
+
+**Important:** Keep a backup of your existing script and configuration before upgrading.
 
 ## Authentication
 
@@ -223,37 +230,45 @@ After successful authentication, the scanner will display its main menu.
 ## Main Menu
 
 ```text
-=============================================================
+==============================================================
              VRCHAT RECRUITMENT SCANNER
-                       VERSION 1.1
-=============================================================
+                       VERSION 1.2
+==============================================================
 
 [1] VRChat Group Scanner
-[2] Scan Configured Account IDs
+[2] Scan Configured Account IDs (Batch)
 [3] Show Blacklist Summary
-[4] Single Account Scanner
-[5] Exit
+[4] Scan Single Account (Paste User ID)
+[5] Blacklist Management (Add/Remove)
+[6] Account History / Re-scan / Compare
+[7] Compare Two Accounts
+[8] Settings
+[9] Exit
 
-=============================================================
+==============================================================
 ```
 
 ### Option 1 — VRChat Group Scanner
 
 Scans the members of a VRChat group.
 
-You'll be prompted to enter a group ID.
+You'll be prompted to enter a Group ID.
 
 The scanner retrieves the group's members and checks each account against your configured blacklist.
+
+A progress indicator displays the scan's progress.
 
 ### Option 2 — Scan Configured Account IDs
 
 Scans every account listed under `ACCOUNT_IDS_TO_SCAN`.
 
-This is useful when screening multiple people during recruitment.
+Useful when screening multiple people during recruitment.
 
 ### Option 3 — Show Blacklist Summary
 
-Displays your configured blacklist, including group names when they can be retrieved from VRChat.
+Displays your configured blacklist entries, including group names when they can be retrieved from VRChat.
+
+Internal notes are displayed alongside their associated entries.
 
 ### Option 4 — Single Account Scanner
 
@@ -261,11 +276,80 @@ Allows you to paste a VRChat User ID directly into the terminal.
 
 You no longer need to open the Python file and edit `ACCOUNT_IDS_TO_SCAN` every time you want to screen an individual account.
 
-The scanner will retrieve the account's available information and check it against your configured blacklists.
+The scanner retrieves available account information and checks it against your configured blacklist.
 
-### Option 5 — Exit
+### Option 5 — Blacklist Management
+
+Manage your blacklist without editing the Python source code.
+
+Available actions:
+
+- Add an entry.
+- Remove an entry.
+- Attach an internal note to a new entry.
+
+Supported entry types:
+
+- Group ID.
+- User ID.
+- Display name.
+
+Changes are saved to `settings.json`.
+
+### Option 6 — Account History / Re-scan / Compare
+
+Search the historical scan records for a specific User ID.
+
+You can:
+
+- View previous scan dates and results.
+- Re-scan an account.
+- Compare the two latest saved scans.
+
+Historical comparisons can identify newly visible group memberships, memberships that are no longer visible, and changes in screening status.
+
+### Option 7 — Compare Two Accounts
+
+Enter two VRChat User IDs to compare their publicly visible group memberships.
+
+The scanner identifies groups that appear in both accounts.
+
+**Important:** Shared group memberships do not establish a relationship between account holders or prove misconduct.
+
+### Option 8 — Settings
+
+Adjust scanner behavior without editing the Python source code.
+
+Available settings:
+
+| Setting | Description |
+|---|---|
+| Request Delay | Delay between API requests |
+| Maximum API Retries | Number of retry attempts |
+| Retry Backoff | Delay between retry attempts |
+| Request Timeout | Maximum time allowed for a request |
+
+Settings are saved in `settings.json`.
+
+### Option 9 — Exit
 
 Closes the scanner.
+
+## API Reliability and Error Handling
+
+Version 1.2 introduces automatic API retries.
+
+The scanner can retry requests affected by:
+
+- HTTP 429 rate limiting.
+- Temporary HTTP 5xx server errors.
+- Network and connection failures.
+
+The retry system uses configurable delays and exponential backoff, with support for the server's `Retry-After` header.
+
+Authentication and permission errors such as HTTP 401 and 403 are reported rather than repeatedly retried.
+
+The scanner also provides more detailed error messages to help identify connection, authentication, and API issues.
 
 ## Understanding Results
 
@@ -276,26 +360,17 @@ The scanner checks each account for:
 - Blacklisted User IDs.
 - Other publicly visible group memberships.
 
-A flagged account will display the matching information.
+Possible screening statuses:
 
-Example:
+| Status | Meaning |
+|---|---|
+| FLAGGED | One or more configured blacklist matches were found. |
+| CLEAR | No configured blacklist matches were found. |
+| ERROR | The account could not be successfully scanned. |
 
-```text
-BLACKLIST SCREENING
----------------------------------------------
+A flagged account should be reviewed manually.
 
-[!] BLACKLISTED GROUP MATCH
-
-  Group Name: Example Group
-  Group ID:   grp_example-group-id
-  Group Link: https://vrchat.com/home/group/grp_example-group-id
-
-RESULT: FLAGGED FOR MANUAL REVIEW
-```
-
-A clean result means no configured blacklist matches were found among the information visible to the scanner.
-
-It does not guarantee that an account has no other group affiliations.
+A clean result does not guarantee that an account has no other group affiliations.
 
 ## Reports
 
@@ -305,11 +380,57 @@ It contains:
 
 | File | Description |
 |---|---|
-| JSON | Full scan results, including group details |
+| JSON | Full structured scan results |
 | CSV | Spreadsheet-friendly scan results |
-| JSONL | Historical scan records from previous scans |
+| HTML | Browser-readable screening report |
+| scan_history.jsonl | Historical scan records |
 
-Reports are timestamped so multiple scans can be kept without overwriting previous reports.
+Individual account scans also generate a convenient latest report named:
+
+```text
+account_USER_ID_latest.html
+```
+
+HTML reports can be opened in any modern web browser.
+
+Reports use timestamps to prevent new scans from overwriting previous results.
+
+## Application Logs
+
+Version 1.2 introduces a dedicated `logs` folder.
+
+The scanner records application events, authentication results, API failures, retries, and other useful diagnostic information.
+
+Log files are rotated automatically to prevent unlimited growth.
+
+The main log file is:
+
+```text
+logs/scanner.log
+```
+
+## Project Structure
+
+After running the scanner, your project folder should look similar to this:
+
+```text
+VRChatScanner/
+│
+├── vrchat_scanner.py
+├── settings.json
+│
+├── reports/
+│   ├── scan_history.jsonl
+│   ├── screening reports
+│   └── individual account reports
+│
+└── logs/
+    └── scanner.log
+```
+
+`settings.json`, `reports`, and `logs` are created automatically when needed.
+
+Keep `settings.json` backed up if you want to preserve your managed blacklist and custom settings.
 
 ## Limitations
 
@@ -321,8 +442,10 @@ A few things to keep in mind:
 - API access can be restricted.
 - Authentication cookies can expire.
 - Display names can change.
-- A blacklist match should be manually reviewed before making recruitment decisions.
 - API availability and response formats can change over time.
+- Historical comparisons only compare information saved by this scanner.
+- Shared group memberships do not establish a relationship between account holders.
+- A blacklist match should be manually reviewed before making recruitment decisions.
 
 The scanner is a screening aid, not a guarantee of someone's identity or affiliations.
 
