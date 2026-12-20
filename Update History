@@ -1,0 +1,104 @@
+# Update History
+
+All notable changes to the VRChat Recruitment Scanner are documented here.
+
+---
+
+## Version 1.2
+
+**Major feature update**
+
+Version 1.2 expands the scanner beyond basic account and group screening, introducing blacklist management, account history, comparison tools, improved reporting, and API reliability improvements.
+
+### Added
+
+- Terminal-based blacklist management.
+- Ability to add and remove Group IDs, User IDs, and display names.
+- Optional internal notes for blacklist entries.
+- Persistent blacklist storage through `settings.json`.
+- Automatic migration of existing blacklist entries on first run.
+- Account history lookup.
+- Account re-scanning.
+- Historical scan comparisons.
+- Two-account group membership comparison.
+- HTML screening reports.
+- Individual account HTML reports.
+- Scan summaries.
+- Progress indicators for account and group scans.
+- Configurable scanner settings.
+- Dedicated application logging.
+- Rotating log files.
+- Operation cancellation using Ctrl+C.
+
+### Improved
+
+- API request handling.
+- More informative error messages.
+- Configurable request delays.
+- Configurable request timeouts.
+- Automatic retries for rate limits, temporary server errors, and network failures.
+- Exponential retry backoff.
+- Support for the API's `Retry-After` response header.
+- Report organization and export options.
+
+### Configuration
+
+The following settings are now configurable through `settings.json`:
+
+- Request delay.
+- Maximum API retries.
+- Retry backoff duration.
+- Request timeout.
+- Group member page size.
+
+### File Changes
+
+New automatically generated files and folders:
+
+- `settings.json`
+- `reports/`
+- `logs/`
+
+---
+
+## Version 1.1
+
+**Account screening update**
+
+### Added
+
+- Single-account scanning through terminal User ID input.
+- Blacklisted User ID support.
+- Improved account screening output.
+- Updated blacklist summary.
+- Additional report information.
+
+### Improved
+
+- Centralized API request handling.
+- Authentication configuration.
+- Account validation.
+- Error handling.
+- Report exports.
+
+---
+
+## Version 1.0
+
+**Initial scanner release**
+
+### Features
+
+- Scan individual VRChat accounts.
+- Scan members of VRChat groups.
+- Check publicly visible group memberships.
+- Retrieve group names from Group IDs.
+- Blacklisted Group ID checking.
+- Display name blacklist checking.
+- Batch account scanning.
+- JSON and CSV report exports.
+- Historical scan logging.
+
+---
+
+*VRChat Recruitment Scanner — Update History*
