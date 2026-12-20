@@ -33,6 +33,7 @@ BLACKLISTED_GROUP_IDS = [
     "grp_f87f69d6-de5a-48dc-a3ad-7fdfbd6e9eb7",
     "grp_7b0edd61-77e9-4174-87ab-f5d1faf54f3b",
     "grp_27c66a90-e254-4628-88d1-8eaeaaec18c0",
+    "grp_d07ba745-8150-48a9-9d5d-c58d14c16cb4",
     # "grp_12345678-1234-1234-1234-123456789abc",
 ]
 
