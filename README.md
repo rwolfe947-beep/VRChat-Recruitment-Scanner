@@ -6,7 +6,7 @@ This software is provided **"AS IS"**, without warranties or guarantees of any k
 
 - **User Responsibility:** You are solely responsible for how you use this software and for ensuring that your use complies with VRChat's Terms of Service, applicable laws, and any other relevant rules or policies.
 
-- **Code Modifications:** The developer is not responsible for errors, crashes, unexpected behavior, or loss of functionality caused by users modifying, removing, or adding code.
+- **Code Modifications:** This software contains designated configuration areas intended for users to customize, including Account IDs, Group IDs, User IDs, display names, and other explicitly identified settings. Users are expected to make changes only within these designated areas unless they understand the code and the potential consequences of modifying it. The developer is not responsible for errors, crashes, unexpected behavior, security issues, or loss of functionality resulting from modifications made outside the designated configuration areas, including altering, removing, or rewriting existing code. Any modifications beyond the documented customization points are made entirely at the user's own risk.
 
 - **Troubleshooting Modified Code:** Support is not guaranteed for modified versions of this software. If you alter code, settings, or dependencies and something breaks as a result, the developer is under no obligation to troubleshoot or repair those changes.
 
