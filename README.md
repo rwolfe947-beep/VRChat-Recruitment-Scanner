@@ -1,3 +1,24 @@
+## Disclaimer & Liability
+
+This software is provided **"AS IS"**, without warranties or guarantees of any kind. By downloading, using, modifying, or distributing this software, you acknowledge and agree to the following:
+
+- **Misuse:** The developer is not responsible or liable for any misuse of this software, including harassment, targeted monitoring, abuse, discrimination, or any other malicious or unauthorized activity carried out using it.
+
+- **User Responsibility:** You are solely responsible for how you use this software and for ensuring that your use complies with VRChat's Terms of Service, applicable laws, and any other relevant rules or policies.
+
+- **Code Modifications:** The developer is not responsible for errors, crashes, unexpected behavior, or loss of functionality caused by users modifying, removing, or adding code.
+
+- **Troubleshooting Modified Code:** Support is not guaranteed for modified versions of this software. If you alter code, settings, or dependencies and something breaks as a result, the developer is under no obligation to troubleshoot or repair those changes.
+
+- **Unauthorized Repurposing & Complete Rewrites:** This software is intended solely for its stated VRChat recruitment screening and moderation-related purposes. The developer does not authorize or endorse repurposing this project for avatar ripping, avatar theft, asset extraction, unauthorized downloading, or other activities outside its intended functionality. If a user substantially modifies, rewrites, or repurposes this software to perform such activities, the developer is not responsible for the resulting actions, damages, claims, or consequences. Any such modifications and their use are entirely the responsibility of the individual who made them.
+
+- **No Guarantee of Accuracy:** Scan results are based on information made available through the VRChat API. Results may be incomplete, outdated, or inaccurate and should not be treated as definitive proof of a user's affiliations, behavior, or intentions.
+
+By using this software, you accept responsibility for your actions and any consequences resulting from its use or modification.
+
+**The developer reserves the right to decline support for modified, misconfigured, or improperly used versions of this software.**
+
+
 # VRChat Recruitment Scanner
 
 A Python utility for screening VRChat accounts and publicly visible group memberships against a locally maintained blacklist.
